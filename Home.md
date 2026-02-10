@@ -78,7 +78,7 @@ Welcome to the **Nebulus Prime** documentation. Prime is a production-grade, con
 | **Frontend** | Open WebUI | Chat interface and model management |
 | **Inference** | TabbyAPI (ExLlamaV2) | Local LLM runtime (NVIDIA GPU) |
 | **Vector DB** | ChromaDB | Persistent embeddings storage |
-| **Tools** | Custom MCP Server (FastMCP) | Extended AI capabilities |
+| **Tools** | MCP Server (FastMCP via nebulus-core) | Extended AI capabilities |
 | **Monitoring** | Dozzle | Real-time Docker log viewer |
 | **Automation** | Ansible | Configuration management |
 | **Infrastructure** | Terraform | Cloud provisioning (GCP/AWS/Azure) |
@@ -95,5 +95,5 @@ Welcome to the **Nebulus Prime** documentation. Prime is a production-grade, con
 
 ---
 
-**Last Updated**: February 6, 2026
+**Last Updated**: February 9, 2026
 **License**: MIT

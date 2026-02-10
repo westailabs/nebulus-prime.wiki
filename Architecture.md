@@ -71,6 +71,8 @@ Nebulus Prime is a fully containerized AI ecosystem running on Docker Compose wi
 - **Volumes**: Workspace mounted at `/workspace` for file operations
 - **Features**: File ops, web search, terminal access, document parsing, task scheduling
 - **Environment**: SMTP config for email delivery
+- **Core tools**: 10 tools imported from `nebulus_core.mcp` (pending downstream migration)
+- **Prime-only tools**: Task scheduler (3 tools), LTM REST API, dashboard
 
 ### Dozzle (Log Viewer)
 
@@ -123,6 +125,7 @@ class PrimeAdapter:
     llm_base_url = "http://localhost:5000/v1"
     chroma_settings = {"mode": "http", "host": "localhost", "port": 8001}
     default_model = "Meta-Llama-3.1-8B-Instruct-exl2"
+    mcp_settings = {"workspace_path": Path("/workspace"), "server_name": "Black Box Tools"}
 ```
 
 This allows the `nebulus` CLI to auto-detect the platform and manage services accordingly.
@@ -159,4 +162,4 @@ This gives Gantry direct access to TabbyAPI and ChromaDB without port forwarding
 
 ---
 
-**Last Updated**: February 6, 2026
+**Last Updated**: February 9, 2026

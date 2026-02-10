@@ -148,6 +148,94 @@ mcp-server:
 
 Open WebUI can be configured to use the MCP Server as a tool provider, giving the chat AI access to all MCP tools during conversations.
 
+## Core Migration (2026-02-09)
+
+10 of the 13 MCP tools have been migrated upstream to `nebulus_core.mcp` as platform-agnostic implementations. Prime's MCP server should be refactored to import from core instead of defining tools locally.
+
+### What Moved to Core
+
+| Tool | Core Module |
+|------|-------------|
+| `list_directory` | `nebulus_core.mcp.tools.filesystem` |
+| `read_file` | `nebulus_core.mcp.tools.filesystem` |
+| `write_file` | `nebulus_core.mcp.tools.filesystem` |
+| `edit_file` | `nebulus_core.mcp.tools.filesystem` |
+| `search_web` | `nebulus_core.mcp.tools.search` |
+| `search_code` | `nebulus_core.mcp.tools.search` |
+| `scrape_url` | `nebulus_core.mcp.tools.web` |
+| `read_pdf` | `nebulus_core.mcp.tools.documents` |
+| `read_docx` | `nebulus_core.mcp.tools.documents` |
+| `run_command` | `nebulus_core.mcp.tools.shell` |
+
+### What Stays in Prime
+
+- `schedule_task`, `list_scheduled_tasks`, `delete_scheduled_task` (scheduler tools)
+- LTM REST API endpoints (`/api/conversations/*`, `/api/users/*/preferences`)
+- Task management REST API (`/api/tasks/*`)
+- Web dashboard (`static/`)
+- Docker configuration, SMTP environment variables
+
+### Downstream Refactor Pattern
+
+Once the migration is applied, `server.py` should look like:
+
+```python
+from pathlib import Path
+from nebulus_core.mcp import create_server, MCPConfig
+
+# Create server with core tools pre-registered
+config = MCPConfig(
+    workspace_path=Path("/workspace"),
+    server_name="Black Box Tools",
+)
+mcp = create_server(config)
+
+# Add Prime-specific scheduler tools on top
+@mcp.tool()
+def schedule_task(title: str, prompt: str, schedule_cron: str, recipients_str: str) -> str:
+    """Schedule a recurring task that emails a report."""
+    recipients = [r.strip() for r in recipients_str.split(",") if r.strip()]
+    return scheduler.add_task(title, prompt, schedule_cron, recipients)
+
+@mcp.tool()
+def list_scheduled_tasks() -> str:
+    """List all currently scheduled automated tasks."""
+    return scheduler.list_tasks()
+
+@mcp.tool()
+def delete_scheduled_task(job_id: str) -> str:
+    """Delete a scheduled task by its Job ID."""
+    return scheduler.delete_task(job_id)
+
+# Expose app with REST routes and dashboard
+app = mcp.sse_app()
+# ... add LTM and task API routes as before ...
+```
+
+### Cleanup Steps
+
+1. Remove tool function definitions from `server.py` (filesystem, search, web, documents, shell)
+2. Remove `_validate_path()` helper (now in `nebulus_core.mcp.tools.filesystem`)
+3. Remove `_search_google_api`, `_search_ddg`, `_search_google_fallback` helpers
+4. Update `requirements.txt` — remove `selectolax`, `pypdf`, `python-docx`, `duckduckgo-search` (now provided by core)
+5. Add `mcp_settings` property to `PrimeAdapter`
+6. Update tests to use core's tool functions instead of local imports
+
+### PrimeAdapter Update
+
+```python
+@property
+def mcp_settings(self) -> dict:
+    return {
+        "workspace_path": Path("/workspace"),
+        "server_name": "Black Box Tools",
+    }
+```
+
+### Core Documentation
+
+See the [nebulus-core MCP Tool Server wiki](https://github.com/jlwestsr/nebulus-core/wiki/MCP-Tool-Server) for full API reference and configuration details.
+
 ## Related Documentation
 
 - [Architecture](Architecture)
@@ -157,4 +245,4 @@ Open WebUI can be configured to use the MCP Server as a tool provider, giving th
 
 ---
 
-**Last Updated**: February 6, 2026
+**Last Updated**: February 9, 2026
